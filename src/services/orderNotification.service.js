@@ -36,19 +36,20 @@ const sendSafely = (label, promise) => {
 // User.phone is a separate, login/OTP-purpose field, not defaulted here.
 const whatsAppPhone = (order) => order.shipping_address?.phone || '';
 
-// One WhatsApp template variable can hold a whole multi-line block of text —
-// templates can't repeat a variable per item (the count must be fixed at
-// approval time), but nothing stops a single {{n}} from containing this.
-// Capped so a very large cart can't blow past WhatsApp's body length limit;
-// the attached invoice PDF always has every line regardless of the cap.
+// One WhatsApp template variable can hold more than a single word, but NOT
+// a newline — Meta rejects any template parameter containing "\n" (confirmed
+// directly against MSG91: "next line(\n) is not supported for body value").
+// So the item list has to stay one inline line, separated by " | " rather
+// than stacked — capped so a very large cart can't blow past the body
+// length limit; the attached invoice PDF always has every line regardless.
 const ITEMS_SUMMARY_MAX_LINES = 5;
 const itemsSummaryText = (order) => {
   const lines = order.items.map((i) => `${i.quantity}x ${i.name} - ${money(i.subtotal)}`);
   if (lines.length > ITEMS_SUMMARY_MAX_LINES) {
     const remaining = lines.length - ITEMS_SUMMARY_MAX_LINES;
-    return [...lines.slice(0, ITEMS_SUMMARY_MAX_LINES), `+${remaining} more item${remaining === 1 ? '' : 's'}`].join('\n');
+    return [...lines.slice(0, ITEMS_SUMMARY_MAX_LINES), `+${remaining} more item${remaining === 1 ? '' : 's'}`].join(' | ');
   }
-  return lines.join('\n');
+  return lines.join(' | ');
 };
 
 const emailTo = (user, subject, html) => {

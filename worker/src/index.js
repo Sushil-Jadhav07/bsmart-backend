@@ -84,13 +84,29 @@ const ENV_KEYS = [
   "APNS_VOIP_BUNDLE_ID",
 ];
 
-// Renamed BsmartDev -> BsmartDevV2 -> BsmartDevV3 (each with its own
-// new_sqlite_classes migration in wrangler.jsonc). The Container wrapper
-// only reads `env` into `this.envVars` once, in its constructor — an
-// already-warm DO instance keeps reusing that first snapshot forever, even
-// across repeated `wrangler containers delete` + redeploy cycles (those
-// restart the container *process*, not this wrapper object), so a newly
-// added env key never reaches it without a rename like this one.
+// Renamed BsmartDev -> V2 -> V3 -> V4 (each with its own new_sqlite_classes
+// migration in wrangler.jsonc). This isn't just about env vars — the same
+// already-warm Durable Object keeps proxying to the SAME running container
+// across `wrangler containers delete` + redeploy too, so CODE changes also
+// don't take effect without a rename forcing a genuinely new DO + container.
+export class BsmartDevV4 extends Container {
+  defaultPort = 5000;
+  sleepAfter = "30m";
+  pingEndpoint = "api/health";
+
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.envVars = { NODE_ENV: "production" };
+    for (const key of ENV_KEYS) {
+      if (env[key] !== undefined) this.envVars[key] = env[key];
+    }
+  }
+}
+
+// All kept exported (but unbound — nothing references them in
+// `durable_objects` below) solely because Cloudflare refuses a deploy that
+// drops a class with existing Durable Object instances unless it's still
+// exported.
 export class BsmartDevV3 extends Container {
   defaultPort = 5000;
   sleepAfter = "30m";
@@ -105,10 +121,6 @@ export class BsmartDevV3 extends Container {
   }
 }
 
-// Both kept exported (but unbound — nothing references them in
-// `durable_objects` below) solely because Cloudflare refuses a deploy that
-// drops a class with existing Durable Object instances unless it's still
-// exported.
 export class BsmartDevV2 extends Container {
   defaultPort = 5000;
   sleepAfter = "30m";
