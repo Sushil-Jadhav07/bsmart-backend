@@ -34,7 +34,13 @@ const sendSafely = (label, promise) => {
 
 // Only the shipping address carries a delivery-relevant phone number today —
 // User.phone is a separate, login/OTP-purpose field, not defaulted here.
-const whatsAppPhone = (order) => order.shipping_address?.phone || '';
+// Requires at least 10 digits so junk input (e.g. a shipping address field
+// someone typed "N/A" or test text into) doesn't fire a doomed MSG91 call —
+// toE164() would otherwise silently reduce it to an empty recipient.
+const whatsAppPhone = (order) => {
+  const raw = order.shipping_address?.phone || '';
+  return raw.replace(/\D/g, '').length >= 10 ? raw : '';
+};
 
 // One WhatsApp template variable can hold more than a single word, but NOT
 // a newline — Meta rejects any template parameter containing "\n" (confirmed
