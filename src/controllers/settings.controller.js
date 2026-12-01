@@ -1,6 +1,6 @@
 const path         = require('path');
 const ExcelJS      = require('exceljs');
-const { sendOtpSms, checkOtpSms } = require('../services/twilio.service');
+const { sendOtpSms, checkOtpSms } = require('../services/msg91.service');
 const User         = require('../models/User');
 const Otp          = require('../models/Otp');
 const PhoneOtp     = require('../models/PhoneOtp');

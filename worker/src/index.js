@@ -53,6 +53,13 @@ const ENV_KEYS = [
   "TWILIO_AUTH_TOKEN",
   "TWILIO_VERIFY_SERVICE_SID",
 
+  "MSG91_AUTH_KEY",
+  "MSG91_OTP_TEMPLATE_ID",
+  "MSG91_WHATSAPP_INTEGRATED_NUMBER",
+  "MSG91_WHATSAPP_NAMESPACE",
+  "MSG91_WA_TEMPLATE_ORDER_CONFIRMATION",
+  "MSG91_WA_TEMPLATE_ORDER_STATUS",
+
   "VAPID_PUBLIC_KEY",
   "VAPID_PRIVATE_KEY",
   "VAPID_MAILTO",
@@ -77,6 +84,50 @@ const ENV_KEYS = [
   "APNS_VOIP_BUNDLE_ID",
 ];
 
+// Renamed BsmartDev -> BsmartDevV2 -> BsmartDevV3 (each with its own
+// new_sqlite_classes migration in wrangler.jsonc). The Container wrapper
+// only reads `env` into `this.envVars` once, in its constructor — an
+// already-warm DO instance keeps reusing that first snapshot forever, even
+// across repeated `wrangler containers delete` + redeploy cycles (those
+// restart the container *process*, not this wrapper object), so a newly
+// added env key never reaches it without a rename like this one.
+export class BsmartDevV3 extends Container {
+  defaultPort = 5000;
+  sleepAfter = "30m";
+  pingEndpoint = "api/health";
+
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.envVars = { NODE_ENV: "production" };
+    for (const key of ENV_KEYS) {
+      if (env[key] !== undefined) this.envVars[key] = env[key];
+    }
+  }
+}
+
+// Both kept exported (but unbound — nothing references them in
+// `durable_objects` below) solely because Cloudflare refuses a deploy that
+// drops a class with existing Durable Object instances unless it's still
+// exported.
+export class BsmartDevV2 extends Container {
+  defaultPort = 5000;
+  sleepAfter = "30m";
+  pingEndpoint = "api/health";
+
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.envVars = { NODE_ENV: "production" };
+    for (const key of ENV_KEYS) {
+      if (env[key] !== undefined) this.envVars[key] = env[key];
+    }
+  }
+}
+
+// Kept exported (but unbound — nothing references it in `durable_objects`
+// below) solely because Cloudflare refuses a deploy that drops a class with
+// existing Durable Object instances unless it's still exported. Safe to
+// delete entirely once this migration has rolled out and the old instances
+// are confirmed gone.
 export class BsmartDev extends Container {
   defaultPort = 5000;
   sleepAfter = "30m";

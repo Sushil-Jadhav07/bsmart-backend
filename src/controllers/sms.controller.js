@@ -1,6 +1,6 @@
 'use strict';
 
-const { sendOtpSms, checkOtpSms } = require('../services/twilio.service');
+const { sendOtpSms, checkOtpSms } = require('../services/msg91.service');
 
 const ALLOWED_PURPOSES = ['two_factor', 'login_2fa'];
 

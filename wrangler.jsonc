@@ -6,7 +6,7 @@
 
   "containers": [
     {
-      "class_name": "BsmartDev",
+      "class_name": "BsmartDevV3",
       "image": "./Dockerfile",
       "instance_type": "basic",
       "max_instances": 1
@@ -15,13 +15,14 @@
 
   "durable_objects": {
     "bindings": [
-      { "class_name": "BsmartDev", "name": "BSMART_DEV" }
+      { "class_name": "BsmartDevV3", "name": "BSMART_DEV" }
     ]
   },
 
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["BsmartDev"] }
-    
+    { "tag": "v1", "new_sqlite_classes": ["BsmartDev"] },
+    { "tag": "v2", "new_sqlite_classes": ["BsmartDevV2"] },
+    { "tag": "v3", "new_sqlite_classes": ["BsmartDevV3"] }
   ]
-  
+
 }

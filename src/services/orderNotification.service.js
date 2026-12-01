@@ -1,6 +1,8 @@
 const User = require('../models/User');
 const sendNotification = require('../utils/sendNotification');
 const { sendEmail } = require('./email.service');
+const { sendWhatsAppTemplate } = require('./msg91Whatsapp.service');
+const { generateInvoiceUrl } = require('./invoice.service');
 const {
   orderPlacedTemplate,
   orderStatusTemplate,
@@ -30,6 +32,25 @@ const sendSafely = (label, promise) => {
   promise.catch((err) => console.error(`[OrderNotify] ${label} failed:`, err.message));
 };
 
+// Only the shipping address carries a delivery-relevant phone number today —
+// User.phone is a separate, login/OTP-purpose field, not defaulted here.
+const whatsAppPhone = (order) => order.shipping_address?.phone || '';
+
+// One WhatsApp template variable can hold a whole multi-line block of text —
+// templates can't repeat a variable per item (the count must be fixed at
+// approval time), but nothing stops a single {{n}} from containing this.
+// Capped so a very large cart can't blow past WhatsApp's body length limit;
+// the attached invoice PDF always has every line regardless of the cap.
+const ITEMS_SUMMARY_MAX_LINES = 5;
+const itemsSummaryText = (order) => {
+  const lines = order.items.map((i) => `${i.quantity}x ${i.name} - ${money(i.subtotal)}`);
+  if (lines.length > ITEMS_SUMMARY_MAX_LINES) {
+    const remaining = lines.length - ITEMS_SUMMARY_MAX_LINES;
+    return [...lines.slice(0, ITEMS_SUMMARY_MAX_LINES), `+${remaining} more item${remaining === 1 ? '' : 's'}`].join('\n');
+  }
+  return lines.join('\n');
+};
+
 const emailTo = (user, subject, html) => {
   if (!user?.email) return Promise.resolve();
   return sendEmail({ to: user.email, subject, html });
@@ -57,6 +78,19 @@ const notifyOrderPlaced = async (app, order) => {
         total_amount: order.total_amount,
         order_url: buyerUrl(order),
       })));
+
+    const phone = whatsAppPhone(order);
+    if (phone && process.env.MSG91_WA_TEMPLATE_ORDER_CONFIRMATION) {
+      sendSafely('buyer placed whatsapp', (async () => {
+        const invoice = await generateInvoiceUrl(order);
+        await sendWhatsAppTemplate({
+          to: phone,
+          templateName: process.env.MSG91_WA_TEMPLATE_ORDER_CONFIRMATION,
+          bodyParams: [order.order_number, itemsSummaryText(order), String(order.total_amount)],
+          document: invoice,
+        });
+      })());
+    }
 
     for (const sellerId of sellerIds) {
       const seller = byId[sellerId];
@@ -108,6 +142,15 @@ const notifyOrderStatus = async (app, order, status) => {
         tracking_number: order.tracking_number,
         order_url: buyerUrl(order),
       })));
+
+    const phone = whatsAppPhone(order);
+    if (phone && process.env.MSG91_WA_TEMPLATE_ORDER_STATUS) {
+      sendSafely('status whatsapp', sendWhatsAppTemplate({
+        to: phone,
+        templateName: process.env.MSG91_WA_TEMPLATE_ORDER_STATUS,
+        bodyParams: [order.order_number, copy.label],
+      }));
+    }
   } catch (err) {
     console.error('[OrderNotify] status failed:', err.message);
   }
