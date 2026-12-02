@@ -123,7 +123,7 @@ const userSchema = new mongoose.Schema({
     },
     method: {
       type: String,
-      enum: ['email', 'sms'],
+      enum: ['email', 'sms', 'whatsapp'],
       default: 'email',
     },
   },

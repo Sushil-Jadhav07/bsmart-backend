@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const { OAuth2Client } = require('google-auth-library');
 const appleSignin = require('apple-signin-auth');
 const { sendOtpSms, checkOtpSms } = require('../services/msg91.service');
+const { sendWhatsAppTemplate } = require('../services/msg91Whatsapp.service');
 const User = require('../models/User');
 const Wallet = require('../models/Wallet');
 const WalletTransaction = require('../models/WalletTransaction');
@@ -572,6 +573,32 @@ exports.login = async (req, res) => {
               twoFA: { enabled: true, method: 'sms' },
             },
           });
+        } else if (twoFAMethod === 'whatsapp') {
+          const phone = user.phone;
+          if (!phone) {
+            return res.status(400).json({ message: 'No phone number on file for WhatsApp 2FA. Please use email method.' });
+          }
+          await PhoneOtp.deleteMany({ phone, purpose: 'two_factor' });
+          const generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
+          const expires_at = new Date(Date.now() + 10 * 60 * 1000);
+          await PhoneOtp.create({ user_id: user._id, phone, otp: generatedOtp, purpose: 'two_factor', expires_at });
+          await sendWhatsAppTemplate({
+            to: phone,
+            templateName: process.env.MSG91_WA_TEMPLATE_OTP,
+            bodyParams: [generatedOtp],
+          });
+          return res.status(200).json({
+            requires_2fa: true,
+            message: 'A verification code has been sent to your WhatsApp.',
+            user: {
+              id: user._id,
+              email: user.email,
+              username: user.username,
+              full_name: user.full_name,
+              role: user.role,
+              twoFA: { enabled: true, method: 'whatsapp' },
+            },
+          });
         } else {
           const normalizedEmail = user.email.toLowerCase();
           await Otp.deleteMany({ email: normalizedEmail, purpose: 'two_factor' });
@@ -606,6 +633,21 @@ exports.login = async (req, res) => {
         if (!approved) {
           return res.status(400).json({ message: 'Incorrect or expired OTP. Please try again.' });
         }
+      } else if (twoFAMethod === 'whatsapp') {
+        const phone = user.phone;
+        const record = await PhoneOtp.findOne({ phone, purpose: 'two_factor', used: false }).sort({ createdAt: -1 });
+        if (!record) {
+          return res.status(400).json({ message: 'Invalid or expired OTP. Please request a new login code.' });
+        }
+        if (new Date() > record.expires_at) {
+          await record.deleteOne();
+          return res.status(400).json({ message: 'OTP has expired. Please log in again to request a new code.' });
+        }
+        if (record.otp !== String(otp)) {
+          return res.status(400).json({ message: 'Incorrect OTP. Please try again.' });
+        }
+        record.used = true;
+        await record.save();
       } else {
         const normalizedEmail = user.email.toLowerCase();
         const record = await Otp.findOne({ email: normalizedEmail, purpose: 'two_factor', used: false }).sort({ createdAt: -1 });

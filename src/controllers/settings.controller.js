@@ -1,6 +1,7 @@
 const path         = require('path');
 const ExcelJS      = require('exceljs');
 const { sendOtpSms, checkOtpSms } = require('../services/msg91.service');
+const { sendWhatsAppTemplate } = require('../services/msg91Whatsapp.service');
 const User         = require('../models/User');
 const Otp          = require('../models/Otp');
 const PhoneOtp     = require('../models/PhoneOtp');
@@ -307,8 +308,13 @@ exports.confirmEmailOtp = async (req, res) => {
 };
 
 // ─── POST /api/settings/account/verify-phone/send ────────────────────────────
+// Body: { channel?: 'sms' | 'whatsapp' } — defaults to 'sms' (unchanged
+// behavior for existing callers). SMS stays stateless via MSG91's own OTP
+// Verify API; WhatsApp has no equivalent, so it generates/stores/verifies
+// the code ourselves via PhoneOtp, same pattern as login 2FA.
 exports.sendPhoneOtp = async (req, res) => {
   try {
+    const channel = req.body?.channel === 'whatsapp' ? 'whatsapp' : 'sms';
     const user = await User.findById(req.userId).select('phone is_phone_verified').lean();
     if (!user) return res.status(404).json({ message: 'User not found' });
 
@@ -319,13 +325,24 @@ exports.sendPhoneOtp = async (req, res) => {
       return res.status(400).json({ message: 'Phone number is already verified' });
     }
 
-    await sendSmsOtp(user.phone);
+    if (channel === 'whatsapp') {
+      await PhoneOtp.deleteMany({ phone: user.phone, purpose: 'verify_phone' });
+      const otp = generateOtp();
+      await PhoneOtp.create({ user_id: req.userId, phone: user.phone, otp, purpose: 'verify_phone', expires_at: otpExpiry(10) });
+      await sendWhatsAppTemplate({
+        to: user.phone,
+        templateName: process.env.MSG91_WA_TEMPLATE_OTP,
+        bodyParams: [otp],
+      });
+    } else {
+      await sendSmsOtp(user.phone);
+    }
 
     const masked = user.phone.replace(/(\d{2})\d+(\d{3})/, '$1*****$2');
-    res.json({ message: `Verification code sent to ${masked}` });
+    res.json({ message: `Verification code sent to ${masked} via ${channel === 'whatsapp' ? 'WhatsApp' : 'SMS'}`, channel });
   } catch (err) {
     console.error('[Settings] sendPhoneOtp error:', err.message);
-    res.status(500).json({ message: 'Failed to send SMS OTP', error: err.message });
+    res.status(500).json({ message: 'Failed to send OTP', error: err.message });
   }
 };
 
@@ -400,7 +417,26 @@ exports.confirmPhoneOtp = async (req, res) => {
       return res.status(400).json({ message: 'Phone number is already verified' });
     }
 
-    const approved = await checkOtpSms(user.phone, otp);
+    // WhatsApp codes live in PhoneOtp (we generate/verify them ourselves);
+    // SMS codes are verified statelessly via MSG91. Try WhatsApp's local
+    // record first — the client doesn't need to tell us which channel it
+    // used to send, since a code could only exist in one or the other.
+    const whatsappRecord = await PhoneOtp.findOne({ phone: user.phone, purpose: 'verify_phone', used: false }).sort({ createdAt: -1 });
+    let approved = false;
+    if (whatsappRecord) {
+      if (new Date() > whatsappRecord.expires_at) {
+        await whatsappRecord.deleteOne();
+        return res.status(400).json({ message: 'OTP has expired. Please request a new code.' });
+      }
+      if (whatsappRecord.otp !== String(otp)) {
+        return res.status(400).json({ message: 'Incorrect or expired OTP. Please try again.' });
+      }
+      whatsappRecord.used = true;
+      await whatsappRecord.save();
+      approved = true;
+    } else {
+      approved = await checkOtpSms(user.phone, otp);
+    }
     if (!approved) {
       return res.status(400).json({ message: 'Incorrect or expired OTP. Please try again.' });
     }

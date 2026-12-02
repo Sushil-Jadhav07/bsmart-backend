@@ -874,7 +874,7 @@ exports.updateUser = async (req, res) => {
       if (typeof twoFA.enabled === 'boolean') {
         updateFields['twoFA.enabled'] = twoFA.enabled;
       }
-      if (twoFA.method && ['email', 'sms'].includes(twoFA.method)) {
+      if (twoFA.method && ['email', 'sms', 'whatsapp'].includes(twoFA.method)) {
         updateFields['twoFA.method'] = twoFA.method;
       }
     }

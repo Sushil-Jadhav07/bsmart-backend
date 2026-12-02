@@ -1,10 +1,14 @@
 const mongoose = require('mongoose');
 
 const phoneOtpSchema = new mongoose.Schema({
+  // Optional — login and register OTPs happen before a user is authenticated
+  // (and register OTPs may happen before the account even exists), so this
+  // can't be required the way it was when this model only served the
+  // already-logged-in "verify my phone" settings flow.
   user_id: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: true,
+    required: false,
   },
   phone: {
     type: String,
@@ -12,6 +16,11 @@ const phoneOtpSchema = new mongoose.Schema({
   },
   otp: {
     type: String,
+    required: true,
+  },
+  purpose: {
+    type: String,
+    enum: ['two_factor', 'verify_phone', 'login', 'register'],
     required: true,
   },
   expires_at: {
