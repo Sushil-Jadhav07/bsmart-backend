@@ -73,6 +73,7 @@ const pushTokenRoutes      = require('./src/routes/pushToken.routes');      // <
 const settingsRoutes       = require('./src/routes/settings.routes');       // <- ACCOUNT SETTINGS
 const privacyRoutes        = require('./src/routes/privacy.routes');        // <- PRIVACY SETTINGS
 const smsRoutes            = require('./src/routes/sms.routes');            // <- SMS OTP
+const whatsappRoutes       = require('./src/routes/whatsapp.routes');       // <- WHATSAPP OTP
 const supportQueryRoutes   = require('./src/routes/supportQuery.routes');   // <- SUPPORT QUERIES
 const faqRoutes            = require('./src/routes/faq.routes');            // <- FAQ
 const policyRoutes         = require('./src/routes/policy.routes');         // <- LEGAL POLICIES
@@ -374,6 +375,7 @@ app.use('/api/push',          pushTokenRoutes);        // <- PUSH NOTIFICATIONS
 app.use('/api/settings',      settingsRoutes);         // <- ACCOUNT SETTINGS
 app.use('/api/privacy',       privacyRoutes);          // <- PRIVACY SETTINGS
 app.use('/api/sms',           smsRoutes);              // <- SMS OTP
+app.use('/api/whatsapp',      whatsappRoutes);         // <- WHATSAPP OTP
 app.use('/api/support-queries', supportQueryRoutes);   // <- SUPPORT QUERIES
 app.use('/api/location',        locationRoutes);        // <- LOCATION SEARCH
 app.use('/api/faq',             faqRoutes);             // <- FAQ
