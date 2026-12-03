@@ -5,7 +5,7 @@ FROM node:20-bookworm-slim
 WORKDIR /app
 
 # ca-certificates — needed for outbound HTTPS to MongoDB Atlas, Razorpay,
-# Twilio, Google/Apple OAuth, SMTP, etc.
+# MSG91, Google/Apple OAuth, SMTP, etc.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/*

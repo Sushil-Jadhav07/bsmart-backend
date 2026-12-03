@@ -339,7 +339,7 @@ router.post('/account/verify-email/send', auth, sendEmailOtp);
 router.post('/account/verify-email/confirm', auth, confirmEmailOtp);
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PHONE VERIFICATION (Twilio SMS)
+// PHONE VERIFICATION (SMS / WhatsApp via MSG91)
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -348,7 +348,7 @@ router.post('/account/verify-email/confirm', auth, confirmEmailOtp);
  *   post:
  *     summary: Send mobile number verification OTP via SMS
  *     description: |
- *       Sends a 6-digit OTP to the user's registered mobile number via **Twilio SMS**.
+ *       Sends a 6-digit OTP to the user's registered mobile number via **SMS** (or **WhatsApp** if `channel: "whatsapp"` is passed).
  *       The OTP is valid for **10 minutes**.
  *       Requires a phone number to be saved on the account first (use `PATCH /api/settings/account/contact`).
  *       Returns 400 if the phone is already verified or not set.

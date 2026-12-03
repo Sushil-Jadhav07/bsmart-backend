@@ -7,7 +7,7 @@ const ALLOWED_PURPOSES = ['two_factor', 'login_2fa'];
 /**
  * POST /api/sms/send-otp
  * Body: { phone, purpose: 'two_factor' | 'login_2fa' }
- * Twilio Verify generates and delivers the OTP — nothing stored in our DB.
+ * MSG91 generates and delivers the OTP — nothing stored in our DB.
  */
 exports.sendOtp = async (req, res) => {
   try {
@@ -35,7 +35,7 @@ exports.sendOtp = async (req, res) => {
 /**
  * POST /api/sms/verify-otp
  * Body: { phone, otp, purpose }
- * Twilio Verify checks the code — no DB lookup needed.
+ * MSG91 checks the code — no DB lookup needed.
  */
 exports.verifyOtp = async (req, res) => {
   try {

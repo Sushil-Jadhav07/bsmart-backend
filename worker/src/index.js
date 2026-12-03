@@ -49,10 +49,6 @@ const ENV_KEYS = [
   "RAZORPAY_PUBLISHING_PLAN_ID",
   "RAZORPAY_WEBHOOK_SECRET",
 
-  "TWILIO_ACCOUNT_SID",
-  "TWILIO_AUTH_TOKEN",
-  "TWILIO_VERIFY_SERVICE_SID",
-
   "MSG91_AUTH_KEY",
   "MSG91_OTP_TEMPLATE_ID",
   "MSG91_WHATSAPP_INTEGRATED_NUMBER",
@@ -85,15 +81,15 @@ const ENV_KEYS = [
   "APNS_VOIP_BUNDLE_ID",
 ];
 
-// Renamed BsmartDev -> V2 -> V3 -> V4 -> V5 -> V6 -> V7 (each with its own
-// new_sqlite_classes migration in wrangler.jsonc). This isn't just about env
-// vars — the same already-warm Durable Object keeps proxying to the SAME
+// Renamed BsmartDev -> V2 -> V3 -> V4 -> V5 -> V6 -> V7 -> V8 (each with its
+// own new_sqlite_classes migration in wrangler.jsonc). This isn't just about
+// env vars — the same already-warm Durable Object keeps proxying to the SAME
 // running container across `wrangler containers delete` + redeploy too, so
 // CODE changes also don't take effect without a rename forcing a genuinely
 // new DO + container. TODO: once confident no traffic is still landing on
-// the old classes, retire BsmartDev/V2/V3/V4/V5/V6 via a deleted_classes
+// the old classes, retire BsmartDev/V2/V3/V4/V5/V6/V7 via a deleted_classes
 // migration instead of letting this list of dead exports keep growing.
-export class BsmartDevV7 extends Container {
+export class BsmartDevV8 extends Container {
   defaultPort = 5000;
   sleepAfter = "30m";
   pingEndpoint = "api/health";
@@ -111,6 +107,20 @@ export class BsmartDevV7 extends Container {
 // `durable_objects` below) solely because Cloudflare refuses a deploy that
 // drops a class with existing Durable Object instances unless it's still
 // exported.
+export class BsmartDevV7 extends Container {
+  defaultPort = 5000;
+  sleepAfter = "30m";
+  pingEndpoint = "api/health";
+
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.envVars = { NODE_ENV: "production" };
+    for (const key of ENV_KEYS) {
+      if (env[key] !== undefined) this.envVars[key] = env[key];
+    }
+  }
+}
+
 export class BsmartDevV6 extends Container {
   defaultPort = 5000;
   sleepAfter = "30m";

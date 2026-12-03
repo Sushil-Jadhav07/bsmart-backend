@@ -2,9 +2,8 @@
 
 /**
  * MSG91 OTP service — manages OTP send + verify via MSG91's OTP API.
- * Same contract as the twilio.service.js it replaces: `sendOtpSms`,
- * `checkOtpSms`, `toE164`. MSG91 generates, stores, and checks the code on
- * its own side (like Twilio Verify did) — nothing is stored in our DB.
+ * Exports: `sendOtpSms`, `checkOtpSms`, `toE164`. MSG91 generates, stores,
+ * and checks the code on its own side — nothing is stored in our DB.
  *
  * Env vars required:
  *   MSG91_AUTH_KEY     – from MSG91 dashboard → API → Auth Key
