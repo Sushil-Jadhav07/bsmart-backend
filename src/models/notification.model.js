@@ -74,6 +74,9 @@ const notificationSchema = new mongoose.Schema({
       'content_report_status',     // sent to the reporter — their report's status changed
       'content_report_admin',      // sent to admin/sales — a new content report was submitted
       'content_moderation_action', // sent to the content owner — action was taken on their content/account
+
+      // ── Marketplace categories ───────────────────────────────────────────
+      'category_removed', // sent to a seller — their product/service's category was retired/renamed
     ],
     required: true
   },

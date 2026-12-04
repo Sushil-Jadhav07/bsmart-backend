@@ -26,7 +26,11 @@ const influencerProductSchema = new mongoose.Schema({
   // ── 1. Product Details ────────────────────────────────────────────────────
   images:            { type: [imageSchema], validate: v => v.length > 0, required: true },
   name:              { type: String, required: true, trim: true, maxlength: 150 },
-  category:          { type: String, required: true },
+  // Not required — a product can end up uncategorized if an admin retires
+  // the category it was listed under (see marketplaceCategory.controller.js
+  // deleteCategory). It stays fully listed either way; this only drives
+  // which "Explore By Category" tile it shows up under.
+  category:          { type: String, default: '' },
   brand:             { type: String, default: '' },
   short_description: { type: String, required: true, maxlength: 500 },
   key_highlights:    {
