@@ -77,6 +77,9 @@ const notificationSchema = new mongoose.Schema({
 
       // ── Marketplace categories ───────────────────────────────────────────
       'category_removed', // sent to a seller — their product/service's category was retired/renamed
+
+      // ── Marketplace tags ──────────────────────────────────────────────────
+      'tag_removed', // sent to a seller — a tag on their product/service was retired/renamed
     ],
     required: true
   },

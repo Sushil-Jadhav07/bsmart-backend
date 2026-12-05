@@ -187,6 +187,7 @@ const buildServiceData = (body) => {
     images: (body.images || []).map((img) => ({ fileName: img.fileName, fileUrl: img.fileUrl || '' })),
     name: String(body.name).trim(),
     category: body.category,
+    tags: Array.isArray(body.tags) ? body.tags.filter(Boolean) : [],
     provider: body.provider || '',
     short_description: body.short_description,
     key_highlights: body.key_highlights,
@@ -279,7 +280,7 @@ exports.updateService = async (req, res) => {
     }
 
     const allowedFields = [
-      'images', 'name', 'category', 'provider', 'short_description', 'key_highlights',
+      'images', 'name', 'category', 'tags', 'provider', 'short_description', 'key_highlights',
       'price', 'rate_type', 'duration', 'has_variants', 'allow_multiple', 'subservices',
       'service_method', 'service_time', 'service_area', 'weekly_availability', 'date_overrides', 'visible_to_customers', 'status',
     ];

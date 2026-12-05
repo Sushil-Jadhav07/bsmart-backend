@@ -98,6 +98,7 @@ const buildProductData = (body) => {
     images: body.images,
     name: String(body.name).trim(),
     category: body.category,
+    tags: Array.isArray(body.tags) ? body.tags.filter(Boolean) : [],
     brand: body.brand || '',
     short_description: body.short_description,
     key_highlights: body.key_highlights,
@@ -185,7 +186,7 @@ exports.updateProduct = async (req, res) => {
     }
 
     const allowedFields = [
-      'images', 'name', 'category', 'brand', 'short_description', 'key_highlights',
+      'images', 'name', 'category', 'tags', 'brand', 'short_description', 'key_highlights',
       'mrp', 'selling_price', 'discount', 'stock_quantity', 'seller_sku', 'track_inventory', 'status', 'variants',
       'package_weight', 'weight_unit', 'dimensions', 'dispatch_time', 'hsn_gst', 'country_of_origin',
       'return_policy', 'use_store_delivery_settings', 'use_store_return_policy', 'warranty',

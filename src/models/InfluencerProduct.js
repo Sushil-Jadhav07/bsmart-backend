@@ -31,6 +31,9 @@ const influencerProductSchema = new mongoose.Schema({
   // deleteCategory). It stays fully listed either way; this only drives
   // which "Explore By Category" tile it shows up under.
   category:          { type: String, default: '' },
+  // Optional, multiple — admin-managed badges like "25% off" / "New" (see
+  // marketplaceTag.controller.js). Never required, unlike category.
+  tags:              { type: [String], default: [] },
   brand:             { type: String, default: '' },
   short_description: { type: String, required: true, maxlength: 500 },
   key_highlights:    {
