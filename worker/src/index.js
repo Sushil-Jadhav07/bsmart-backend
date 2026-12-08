@@ -90,7 +90,7 @@ const ENV_KEYS = [
 // traffic is still landing on the old classes, retire
 // BsmartDev/V2/V3/V4/V5/V6/V7/V8 via a deleted_classes migration instead of
 // letting this list of dead exports keep growing.
-export class BsmartDevV9 extends Container {
+export class BsmartDevV11 extends Container {
   defaultPort = 5000;
   sleepAfter = "30m";
   pingEndpoint = "api/health";
@@ -108,6 +108,34 @@ export class BsmartDevV9 extends Container {
 // `durable_objects` below) solely because Cloudflare refuses a deploy that
 // drops a class with existing Durable Object instances unless it's still
 // exported.
+export class BsmartDevV10 extends Container {
+  defaultPort = 5000;
+  sleepAfter = "30m";
+  pingEndpoint = "api/health";
+
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.envVars = { NODE_ENV: "production" };
+    for (const key of ENV_KEYS) {
+      if (env[key] !== undefined) this.envVars[key] = env[key];
+    }
+  }
+}
+
+export class BsmartDevV9 extends Container {
+  defaultPort = 5000;
+  sleepAfter = "30m";
+  pingEndpoint = "api/health";
+
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.envVars = { NODE_ENV: "production" };
+    for (const key of ENV_KEYS) {
+      if (env[key] !== undefined) this.envVars[key] = env[key];
+    }
+  }
+}
+
 export class BsmartDevV8 extends Container {
   defaultPort = 5000;
   sleepAfter = "30m";
