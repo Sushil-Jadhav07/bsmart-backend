@@ -4,6 +4,7 @@ const {
   register, login, googleLogin, appleLogin, getMe, changePassword,
   forgotPasswordCheck, forgotPasswordVerifyAndReset,
   getSessions, deleteSession, getLoginHistory, logoutAll,
+  createSession, recordLoginHistory,
 } = require('../controllers/auth.controller');
 const { getAllUsers } = require('../controllers/user.controller');
 const auth = require('../middleware/auth');
@@ -517,11 +518,13 @@ router.get('/google', passport.authenticate('google', { scope: ['profile', 'emai
 router.get(
   '/google/callback',
   passport.authenticate('google', { session: false, failureRedirect: '/login' }),
-  (req, res) => {
+  async (req, res) => {
     // Generate token
     const token = jwt.sign({ id: req.user._id }, process.env.JWT_SECRET, {
       expiresIn: '30d',
     });
+    await createSession(req.user._id, token, req);
+    recordLoginHistory(req.user._id, req, 'success');
 
     // Redirect to client with token
     const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
@@ -582,10 +585,12 @@ router.post(
       next();
     })(req, res, next);
   },
-  (req, res) => {
+  async (req, res) => {
     const token = jwt.sign({ id: req.user._id }, process.env.JWT_SECRET, {
       expiresIn: '30d',
     });
+    await createSession(req.user._id, token, req);
+    recordLoginHistory(req.user._id, req, 'success');
 
     const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
     res.redirect(`${clientUrl}/auth/apple/success?token=${token}`);

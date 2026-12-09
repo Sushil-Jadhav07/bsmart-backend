@@ -57,7 +57,7 @@ router.post('/items', auth, addItem);
  * @swagger
  * /api/wishlist/items/{productId}:
  *   delete:
- *     summary: Remove a product from the wishlist
+ *     summary: Remove a product from the wishlist (back-compat alias for item_type=product)
  *     tags: [Wishlist]
  *     security:
  *       - bearerAuth: []
@@ -71,6 +71,29 @@ router.post('/items', auth, addItem);
  *         description: Updated wishlist
  */
 router.delete('/items/:productId', auth, removeItem);
+
+/**
+ * @swagger
+ * /api/wishlist/items/{itemType}/{itemId}:
+ *   delete:
+ *     summary: Remove a product or service from the wishlist
+ *     tags: [Wishlist]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: itemType
+ *         required: true
+ *         schema: { type: string, enum: [product, service] }
+ *       - in: path
+ *         name: itemId
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: Updated wishlist
+ */
+router.delete('/items/:itemType/:itemId', auth, removeItem);
 
 /**
  * @swagger

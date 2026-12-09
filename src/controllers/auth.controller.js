@@ -56,6 +56,12 @@ const recordLoginHistory = (userId, req, status) => {
   }).catch((err) => console.error('[Auth] recordLoginHistory error:', err.message));
 };
 
+// Exported so the web OAuth passport callbacks in auth.routes.js (which mint
+// a JWT directly with `jwt.sign` rather than going through this controller)
+// can record a session/history row too — see the Google/Apple callback routes.
+exports.createSession = createSession;
+exports.recordLoginHistory = recordLoginHistory;
+
 // ─── Coin rewards ──────────────────────────────────────────────────────────
 // Shared with config/passport.js (web OAuth signup) so every signup path —
 // email/password, native Google/Apple token, and the web OAuth popup —
@@ -271,8 +277,12 @@ exports.register = async (req, res) => {
       }
     }
 
+    const token = generateToken(user._id);
+    await createSession(user._id, token, req);
+    recordLoginHistory(user._id, req, 'success');
+
     res.status(201).json({
-      token: generateToken(user._id),
+      token,
       user: {
         id: user._id,
         email: user.email,
@@ -388,6 +398,8 @@ exports.googleLogin = async (req, res) => {
     }
 
     const token = generateToken(user._id);
+    await createSession(user._id, token, req);
+    recordLoginHistory(user._id, req, 'success');
 
     res.json({
       token,

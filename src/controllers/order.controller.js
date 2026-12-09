@@ -18,6 +18,11 @@ const {
   notifyOrderRefundFailed,
 } = require('../services/orderNotification.service');
 
+// Sane ceiling for a product with inventory tracking turned off (no real
+// stock number to cap against otherwise) — mirrors the frontend cart's
+// fallback cap (see b-smart's src/store/cartSlice.js).
+const MAX_QTY_PER_ITEM = 10;
+
 const razorpay = (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET)
   ? new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET })
   : null;
@@ -83,6 +88,13 @@ exports.checkout = async (req, res) => {
       }
       if (product.track_inventory && product.stock_quantity < item.quantity) {
         return res.status(400).json({ message: `Only ${product.stock_quantity} left in stock for "${product.name}"` });
+      }
+      // Server-side ceiling regardless of inventory tracking — the frontend
+      // cart already caps at this (see cartSlice.js's capFor), but checkout
+      // must not trust a client-side-only limit for something that affects
+      // the order total and stock deduction.
+      if (!product.track_inventory && item.quantity > MAX_QTY_PER_ITEM) {
+        return res.status(400).json({ message: `Maximum ${MAX_QTY_PER_ITEM} per item for "${product.name}"` });
       }
       const lineTotal = product.selling_price * item.quantity;
       subtotal += lineTotal;
