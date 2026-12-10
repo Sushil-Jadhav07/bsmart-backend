@@ -4,6 +4,27 @@ const MarketplaceCategory = require('../models/MarketplaceCategory');
 const InfluencerProduct = require('../models/InfluencerProduct');
 const InfluencerService = require('../models/InfluencerService');
 const sendNotification = require('../utils/sendNotification');
+const { getFileUrl, getFileName } = require('../config/multer');
+
+// Required tile image size — enforced client-side in the dashboard upload
+// form (see bsmart_dashboard_dev's MarketplaceCategories.jsx), not here;
+// kept as a named constant so both ends can reference the same number if
+// this ever changes.
+exports.CATEGORY_IMAGE_SIZE = 400;
+
+// POST /api/marketplace-categories/upload — admin only
+exports.uploadCategoryImage = (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'Please upload an image file' });
+    }
+    const media = { url: getFileUrl(req, req.file), type: 'image' };
+    return res.json({ success: true, message: 'Image uploaded successfully', fileName: getFileName(req.file), media });
+  } catch (error) {
+    console.error('[MarketplaceCategory] uploadCategoryImage error:', error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
 
 // GET /api/marketplace-categories?type=product|service
 // Public — used by both the buyer-facing category tiles and the
@@ -42,7 +63,10 @@ exports.createCategory = async (req, res) => {
       return res.status(409).json({ message: `A ${type} category named "${name}" already exists` });
     }
 
-    const category = await MarketplaceCategory.create({ name: String(name).trim(), type, icon, color });
+    const data = { name: String(name).trim(), type, icon, color };
+    if (req.body.image?.fileName) data.image = { fileName: req.body.image.fileName, fileUrl: req.body.image.fileUrl || '' };
+
+    const category = await MarketplaceCategory.create(data);
     res.status(201).json({ category });
   } catch (error) {
     console.error('[MarketplaceCategory] createCategory error:', error);
@@ -59,7 +83,7 @@ exports.createCategory = async (req, res) => {
 exports.updateCategory = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, icon, color, isActive } = req.body;
+    const { name, icon, color, isActive, image } = req.body;
 
     const category = await MarketplaceCategory.findById(id);
     if (!category) return res.status(404).json({ message: 'Category not found' });
@@ -71,6 +95,9 @@ exports.updateCategory = async (req, res) => {
     if (icon !== undefined) category.icon = icon;
     if (color !== undefined) category.color = color;
     if (isActive !== undefined) category.isActive = Boolean(isActive);
+    if (image !== undefined) {
+      category.image = image?.fileName ? { fileName: image.fileName, fileUrl: image.fileUrl || '' } : { fileName: '', fileUrl: '' };
+    }
     await category.save();
 
     if (category.name !== oldName) {

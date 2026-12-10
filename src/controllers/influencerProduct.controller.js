@@ -83,8 +83,27 @@ const validateProductBody = (body) => {
   if (body.variants !== undefined && !Array.isArray(body.variants)) {
     return 'variants must be an array';
   }
+  if (Array.isArray(body.variants)) {
+    for (const v of body.variants) {
+      if (!v.variant_type || !String(v.variant_type).trim()) return 'Each variant needs a variant_type (e.g. "Color")';
+      if (!v.value || !String(v.value).trim()) return 'Each variant needs a value (e.g. "Red")';
+    }
+  }
 
   return null;
+};
+
+// Convenience copies so anything still reading the old flat `.color`/`.size`
+// fields (e.g. a historical export, a quick DB query) finds something sane —
+// only populated when the row's own type/dependent-type literally is
+// "Color"/"Size". The real source of truth is variant_type/value from here on.
+const deriveColorSize = (variantType, value, dependentType, dependentValues) => {
+  const pick = (type, fallback) => {
+    if (variantType === type) return value;
+    if (dependentType === type) return (dependentValues || [])[0] || '';
+    return fallback;
+  };
+  return { color: pick('Color', ''), size: pick('Size', '') };
 };
 
 const buildProductData = (body) => {
@@ -110,13 +129,23 @@ const buildProductData = (body) => {
     seller_sku: body.seller_sku,
     track_inventory: body.track_inventory !== undefined ? !!body.track_inventory : true,
     status: body.status,
-    variants: (body.variants || []).map((v) => ({
-      color: v.color || '',
-      size: v.size || '',
-      stock_quantity: Number(v.stock_quantity) || 0,
-      price: Number(v.price) || 0,
-      image: v.image?.fileName ? { fileName: v.image.fileName, fileUrl: v.image.fileUrl || '' } : null,
-    })),
+    variants: (body.variants || []).map((v, index) => {
+      const dependentValues = Array.isArray(v.dependent_values) ? v.dependent_values.filter(Boolean) : [];
+      const { color, size } = deriveColorSize(v.variant_type, v.value, v.dependent_type || '', dependentValues);
+      return {
+        variant_type: String(v.variant_type).trim(),
+        value: String(v.value).trim(),
+        dependent_type: v.dependent_type ? String(v.dependent_type).trim() : '',
+        dependent_values: dependentValues,
+        stock_quantity: Number(v.stock_quantity) || 0,
+        price: Number(v.price) || 0,
+        image: v.image?.fileName ? { fileName: v.image.fileName, fileUrl: v.image.fileUrl || '' } : null,
+        is_default: v.is_default !== undefined ? !!v.is_default : index === 0,
+        is_active: v.is_active !== undefined ? !!v.is_active : true,
+        color,
+        size,
+      };
+    }),
 
     package_weight: Number(body.package_weight),
     weight_unit: body.weight_unit || 'kg',

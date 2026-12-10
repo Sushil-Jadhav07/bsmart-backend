@@ -1,12 +1,16 @@
 const express = require('express');
 const router = express.Router();
 const requireAdmin = require('../middleware/requireAdmin');
+const { makeUploader } = require('../config/multer');
 const {
   listCategories,
   createCategory,
   updateCategory,
   deleteCategory,
+  uploadCategoryImage,
 } = require('../controllers/marketplaceCategory.controller');
+
+const uploadCategoryFile = makeUploader('marketplace-categories');
 
 /**
  * @swagger
@@ -29,6 +33,18 @@ const {
  *       200: { description: OK }
  */
 router.get('/', listCategories);
+
+/**
+ * @swagger
+ * /api/marketplace-categories/upload:
+ *   post:
+ *     summary: Upload a category tile image (admin only) — must be exactly 400x400px
+ *     tags: [MarketplaceCategories]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200: { description: OK }
+ */
+router.post('/upload', requireAdmin, uploadCategoryFile.single('file'), uploadCategoryImage);
 
 /**
  * @swagger

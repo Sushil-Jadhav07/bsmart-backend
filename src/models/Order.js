@@ -7,10 +7,14 @@ const orderItemSchema = new mongoose.Schema({
   // Snapshots — kept even if the product is later edited/deleted
   name:  { type: String, required: true },
   image: { type: String, default: '' },
-  variant: {
-    color: { type: String, default: '' },
-    size:  { type: String, default: '' },
-  },
+  // The one variant actually bought — mongoose.Schema.Types.Mixed so this
+  // keeps whatever shape it was given at order time; new orders use the
+  // generic {variant_type, value, dependent_type, dependent_value} shape
+  // (see Cart.js), historical orders placed before that still have the old
+  // flat {color, size} shape. Both are read correctly by variantLabel()
+  // (b-smart's src/utils/variantLabel.js / the admin dashboard's own copy)
+  // rather than migrated, since rewriting completed order records isn't safe.
+  variant: { type: mongoose.Schema.Types.Mixed, default: {} },
 
   unit_price: { type: Number, required: true },
   quantity:   { type: Number, required: true, min: 1 },

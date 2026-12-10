@@ -2,6 +2,25 @@ const mongoose = require('mongoose');
 const Cart = require('../models/Cart');
 const InfluencerProduct = require('../models/InfluencerProduct');
 
+// Normalizes an incoming `variant` body field into the generic shape, plus
+// a stable signature string used to tell apart two cart lines for the same
+// product in different variants (e.g. Red/M vs Blue/L) — without this, the
+// cart silently merged every variant of a product into one line.
+const normalizeVariant = (variant) => {
+  if (!variant) return { variant_type: '', value: '', dependent_type: '', dependent_value: '', color: '', size: '' };
+  const variant_type = variant.variant_type || (variant.color ? 'Color' : '');
+  const value = variant.value || variant.color || '';
+  const dependent_type = variant.dependent_type || (variant.size ? 'Size' : '');
+  const dependent_value = variant.dependent_value || variant.size || '';
+  return {
+    variant_type, value, dependent_type, dependent_value,
+    color: variant_type === 'Color' ? value : (dependent_type === 'Color' ? dependent_value : ''),
+    size: variant_type === 'Size' ? value : (dependent_type === 'Size' ? dependent_value : ''),
+  };
+};
+
+const variantSignature = (variant) => `${variant?.variant_type || ''}:${variant?.value || ''}|${variant?.dependent_type || ''}:${variant?.dependent_value || ''}`;
+
 const resolveMediaUrl = (fileName, fileUrl, baseUrl) => {
   const cloudfront = (process.env.R2_PUBLIC_BASE_URL || process.env.CLOUDFRONT_BASE_URL)
     ? (process.env.R2_PUBLIC_BASE_URL || process.env.CLOUDFRONT_BASE_URL).replace(/\/+$/, '')
@@ -90,7 +109,12 @@ exports.addItem = async (req, res) => {
     let cart = await Cart.findOne({ user_id: req.userId });
     if (!cart) cart = new Cart({ user_id: req.userId, items: [] });
 
-    const existing = cart.items.find((i) => String(i.product_id) === String(product_id));
+    const normalizedVariant = normalizeVariant(variant);
+    const sig = variantSignature(normalizedVariant);
+    // Matching by product_id alone would merge two different variants of the
+    // same product (e.g. Red/M and Blue/L) into a single cart line, silently
+    // losing one of them — the signature keeps each variant its own line.
+    const existing = cart.items.find((i) => String(i.product_id) === String(product_id) && variantSignature(i.variant) === sig);
     const newQty = existing ? existing.quantity + qty : qty;
 
     if (product.track_inventory && newQty > product.stock_quantity) {
@@ -99,12 +123,11 @@ exports.addItem = async (req, res) => {
 
     if (existing) {
       existing.quantity = newQty;
-      if (variant) existing.variant = { color: variant.color || '', size: variant.size || '' };
     } else {
       cart.items.push({
         product_id,
         quantity: qty,
-        variant: { color: variant?.color || '', size: variant?.size || '' },
+        variant: normalizedVariant,
       });
     }
 
@@ -151,7 +174,7 @@ exports.updateItem = async (req, res) => {
     }
     if (variant && cart.items.some((i) => String(i.product_id) === String(productId))) {
       const stillItem = cart.items.find((i) => String(i.product_id) === String(productId));
-      stillItem.variant = { color: variant.color || '', size: variant.size || '' };
+      stillItem.variant = normalizeVariant(variant);
     }
 
     await cart.save();

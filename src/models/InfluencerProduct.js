@@ -5,12 +5,29 @@ const imageSchema = new mongoose.Schema({
   fileUrl:  { type: String },
 }, { _id: false });
 
+// Generic variant row — one row per primary value (e.g. "Color: Red"),
+// optionally with a dependent axis (e.g. "Size") whose available values for
+// THIS row are listed in dependent_values. Stock/price apply to the whole
+// row (every dependent value under it shares the same stock/price), matching
+// how sellers actually manage inventory per color rather than per exact
+// color+size cell. See docs/product-variants.md and b-smart's
+// src/data/variantTypes.js for the master list of variant types/values this
+// is built from. `color`/`size` are kept as plain denormalized copies (only
+// populated when variant_type/dependent_type is literally "Color"/"Size")
+// purely so any old database tooling expecting those fields finds something
+// sane — the real source of truth is variant_type/value from here on.
 const variantSchema = new mongoose.Schema({
-  color:          { type: String, default: '' },
-  size:           { type: String, default: '' },
-  stock_quantity: { type: Number, default: 0 },
-  price:          { type: Number, default: 0 },
-  image:          { type: imageSchema, default: null },
+  variant_type:     { type: String, required: true },      // e.g. "Color"
+  value:            { type: String, required: true },      // e.g. "Red"
+  dependent_type:   { type: String, default: '' },          // e.g. "Size"
+  dependent_values: { type: [String], default: [] },        // e.g. ["XS","S","M"]
+  stock_quantity:   { type: Number, default: 0 },
+  price:            { type: Number, default: 0 },
+  image:            { type: imageSchema, default: null },
+  is_default:       { type: Boolean, default: false },
+  is_active:        { type: Boolean, default: true },
+  color:            { type: String, default: '' },
+  size:             { type: String, default: '' },
 }, { _id: false });
 
 const dimensionsSchema = new mongoose.Schema({
